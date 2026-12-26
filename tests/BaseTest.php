@@ -77,6 +77,49 @@ class BaseTest extends TestCase {
     $this->assertResponseStatus(200);
   }
 
+  public function testSigninRejectsAWrongPasswordWhenTheHashIsOutdated(): void {
+    $user = UserFactory::createUser('outdated-hash-user');
+    $outdatedHash = app('hash')->make('test-password' . $user->id, ['rounds' => 10]);
+    $user->password = $outdatedHash;
+    $user->save();
+    self::assertTrue(app('hash')->needsRehash($outdatedHash));
+
+    $this->post('/api/auth/signin', ['username' => 'outdated-hash-user', 'password' => 'wrong-password']);
+
+    $this->assertResponseStatus(400);
+    $this->seeJsonContains(['error_code' => 'username_or_password_incorrect']);
+    self::assertSame($outdatedHash, $user->fresh()->password);
+  }
+
+  public function testSigninUpgradesAnOutdatedHashWhenThePasswordIsCorrect(): void {
+    $user = UserFactory::createUser('outdated-hash-user');
+    $outdatedHash = app('hash')->make('test-password' . $user->id, ['rounds' => 10]);
+    $user->password = $outdatedHash;
+    $user->save();
+    self::assertTrue(app('hash')->needsRehash($outdatedHash));
+
+    $this->post('/api/auth/signin', ['username' => 'outdated-hash-user', 'password' => 'test-password']);
+
+    $this->assertResponseStatus(200);
+    $upgradedHash = $user->fresh()->password;
+    self::assertNotSame($outdatedHash, $upgradedHash);
+    self::assertFalse(app('hash')->needsRehash($upgradedHash));
+    self::assertTrue(app('hash')->check('test-password' . $user->id, $upgradedHash));
+  }
+
+  public function testSigninSucceedsWhenTheUpgradedHashCannotBeSaved(): void {
+    $user = UserFactory::createUser('outdated-hash-user');
+    $outdatedHash = app('hash')->make('test-password' . $user->id, ['rounds' => 10]);
+    $user->password = $outdatedHash;
+    $user->save();
+    \App\Models\User\User::updating(static fn () => throw new RuntimeException('Save failed'));
+
+    $this->post('/api/auth/signin', ['username' => 'outdated-hash-user', 'password' => 'test-password']);
+
+    $this->assertResponseStatus(200);
+    self::assertSame($outdatedHash, $user->fresh()->password);
+  }
+
   public function testEmailChangeRejectsControlsAndNonStringAddresses(): void {
     $user = UserFactory::createUser('email-validation-user');
     $token = UserFactory::getJWTTokenForUserId($user->id);

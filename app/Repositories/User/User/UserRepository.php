@@ -514,15 +514,23 @@ class UserRepository implements IUserRepository {
    * @return bool
    */
   public function checkPasswordOfUser(User $user, string $password): bool {
-    if (Hash::needsRehash($user->password)) {
-      if (! $this->changePasswordOfUser($user, $password)) {
-        Logging::error('checkPasswordOfUser', 'Password need rehash. Could not change password.');
+    if (! Hash::check($password . $user->id, $user->password)) {
+      return false;
+    }
 
-        return false;
+    if (Hash::needsRehash($user->password)) {
+      // The password is correct, so a failed upgrade of the hash must not reject it.
+      try {
+        if (! $this->changePasswordOfUser($user, $password)) {
+          Logging::error('checkPasswordOfUser', 'User - ' . $user->id . ' | Could not save rehashed password');
+        }
+      } catch (Exception $exception) {
+        // Database exception messages contain the bound hash, so only the class is logged.
+        Logging::error('checkPasswordOfUser', 'User - ' . $user->id . ' | Could not save rehashed password: ' . $exception::class);
       }
     }
 
-    return Hash::check($password . $user->id, $user->password);
+    return true;
   }
 
   /**
