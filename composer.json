@@ -25,7 +25,7 @@
         "league/flysystem-local": "3.35.3",
         "neitanod/forceutf8": "2.0.4",
         "php-imap/php-imap": "6.0.0",
-        "predis/predis": "3.7.0",
+        "predis/predis": "3.8.2",
         "rap2hpoutre/laravel-log-viewer": "2.5.0"
     },
     "require-dev": {
@@ -67,7 +67,7 @@
         "sort-packages": true,
         "optimize-autoloader": true,
         "platform": {
-            "php": "8.3.37"
+            "php": "8.3.38"
         },
         "allow-plugins": false,
         "policy": {

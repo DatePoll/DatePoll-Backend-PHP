@@ -1,6 +1,6 @@
 FROM composer:2.10.3@sha256:da624c2c705d54e2f5a9bb77a5dc6c7d091711433ebefd7035672e84c2010fee AS composer
 
-FROM php:8.3.37-fpm-bookworm@sha256:5b9440ebac23314bb42d33338918c1c2c852469e5b0a7f0a9493448d827bab35
+FROM php:8.3.38-fpm-bookworm@sha256:9fb1ae5da3e6593cf37d1194317f3334325f5fbd8f75f7c6d9dba6467e1ceba5
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git unzip libc-client-dev libkrb5-dev libonig-dev libsqlite3-dev libzip-dev \
